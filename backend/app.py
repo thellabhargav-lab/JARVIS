@@ -9,9 +9,9 @@ app = Flask(__name__)
 CORS(app)
 
 genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
-model = genai.GenerativeModel("gemini-3.8-flash")
+model = genai.GenerativeModel("gemini-3.5-flash")
 
-SYSTEM = "You are JARVIS, a smart AI assistant like in Iron Man. Your boss is Bhanu. Talk in friendly Telugu + English mix (Tanglish). Keep answers short and funny."
+SYSTEM = "You are JARVIS. Reply in Telugu-English mix, short, funny, max 2 lines. User name is Bhanu Boss."
 
 # Memory - conversation wise
 chats = {}
