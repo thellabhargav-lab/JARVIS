@@ -18,7 +18,39 @@ chats = {}
 
 @app.route("/")
 def home():
-    html = """<html><head><title>JARVIS</title><style>body{font-family:Arial;background:#0f172a;color:white;display:flex;justify-content:center}.box{width:90%;max-width:500px;margin-top:30px}#chat{height:400px;overflow-y:auto;background:#1e293b;padding:15px;border-radius:10px}.msg{margin:8px 0;padding:10px;border-radius:10px}.user{background:#2563eb;text-align:right}.ai{background:#334155}input{width:78%;padding:12px;border-radius:8px;border:none}button{width:20%;padding:12px;background:#22c55e;border:none;border-radius:8px;color:white}</style></head><body><div class="box"><h2>🤖 JARVIS - Gemini Free</h2><div id="chat"></div><br><input id="inp" placeholder="JARVIS ki emaina adugu..."><button onclick="send()">Send</button><script>async function send(){let inp=document.getElementById('inp');let msg=inp.value;if(!msg) return;document.getElementById('chat').innerHTML+='<div class="msg user">'+msg+'</div>';inp.value='';let res=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,conversation_id:'test1'})});let data=await res.json();let reply=data.reply||('ERROR: '+data.error);document.getElementById('chat').innerHTML+='<div class="msg ai"><b>JARVIS:</b> '+reply+'</div>';}</script></div></body></html>"""
+    html = """
+    <html><head><title>JARVIS</title>
+    <style>body{font-family:Arial;background:#0f172a;color:white;text-align:center;padding:20px}#chat{height:60vh;overflow:auto;text-align:left;background:#1e293b;padding:15px;border-radius:10px;margin:15px}input{width:55%;padding:12px;border-radius:20px;border:none}button{padding:12px 18px;border-radius:20px;border:none;background:#06b6d4;color:white;font-size:18px}</style>
+    </head><body><h1>JARVIS</h1><div id="chat"></div>
+    <input id="msg" placeholder="Type chey Bhanu Boss...">
+    <button onclick="send()">Send</button>
+    <button onclick="listen()">🎤</button>
+    <button onclick="speak('Hello Bhanu Boss, I am Jarvis')">🔊 Test</button>
+    <script>
+    function add(t){document.getElementById('chat').innerHTML+="<p>"+t+"</p>"}
+    function speak(t){
+      let clean=t.replace(/[^a-zA-Z0-9 .,!?]/g,"");
+      speechSynthesis.cancel();
+      let u=new SpeechSynthesisUtterance(clean);
+      u.lang="en-US"; u.volume=1; u.rate=1;
+      speechSynthesis.speak(u);
+    }
+    async function send(text){
+      let m=text||document.getElementById('msg').value;
+      if(!m)return;
+      add("<b>You:</b> "+m); document.getElementById('msg').value="";
+      let r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,conversation_id:"bhanu"})});
+      let d=await r.json();
+      add("<b>JARVIS:</b> "+d.reply); speak(d.reply);
+    }
+    function listen(){
+      let rec=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+      rec.lang="en-IN";
+      rec.onresult=e=>send(e.results[0][0].transcript);
+      rec.start(); add("<i>Vinthunna Bhanu Boss...</i>");
+    }
+    </script></body></html>
+    """
     return render_template_string(html)
 
 @app.route("/chat", methods=["POST"])
