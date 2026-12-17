@@ -12,8 +12,6 @@ genai.configure(api_key=os.getenv("GEMINI_API_KEY"))
 model = genai.GenerativeModel("gemini-3.5-flash")
 
 SYSTEM = "You are JARVIS. Reply in Telugu-English mix, short, funny, max 2 lines. User name is Bhanu Boss."
-
-# Memory - conversation wise
 chats = {}
 
 @app.route("/")
@@ -29,16 +27,61 @@ def home():
     <script>
     function add(t){document.getElementById('chat').innerHTML+="<p>"+t+"</p>"}
     function speak(t){
+      if(window.Android){ Android.speak(t); return; }
       let clean=t.replace(/[^a-zA-Z0-9 .,!?]/g,"");
       speechSynthesis.cancel();
       let u=new SpeechSynthesisUtterance(clean);
       u.lang="en-US"; u.volume=1; u.rate=1;
       speechSynthesis.speak(u);
     }
+    function doAction(m){
+      let t=m.toLowerCase();
+      if(t.includes("play")){
+        let song=t.replace("jarvis","").replace("play","").trim();
+        speak("Playing "+song+" Bhanu Boss");
+        window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(song),"_blank");
+        return true;
+      }
+      if(t.includes("search")){
+        let q=t.replace("jarvis","").replace("search","").trim();
+        speak("Searching "+q+" Bhanu Boss");
+        window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank");
+        return true;
+      }
+      if(t.includes("youtube")){
+        speak("Opening YouTube Bhanu Boss");
+        window.open("https://youtube.com","_blank");
+        return true;
+      }
+      if(t.includes("whatsapp")){
+        speak("Opening WhatsApp Bhanu Boss");
+        window.open("https://web.whatsapp.com","_blank");
+        return true;
+      }
+      if(t.includes("google")){
+        speak("Opening Google Bhanu Boss");
+        window.open("https://google.com","_blank");
+        return true;
+      }
+      if(t.includes("time")){
+        let time=new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});
+        add("<b>JARVIS:</b> Time "+time);
+        speak("Bhanu Boss, time is "+time.replace(":"," "));
+        return true;
+      }
+      if(t.includes("date")){
+        let date=new Date().toLocaleDateString("en-IN");
+        add("<b>JARVIS:</b> Date "+date);
+        speak("Today is "+date);
+        return true;
+      }
+      return false;
+    }
     async function send(text){
       let m=text||document.getElementById('msg').value;
       if(!m)return;
       add("<b>You:</b> "+m); document.getElementById('msg').value="";
+      if(doAction(m)) return;
       let r=await fetch("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:m,conversation_id:"bhanu"})});
       let d=await r.json();
       add("<b>JARVIS:</b> "+d.reply); speak(d.reply);
@@ -61,12 +104,11 @@ def chat():
     if cid not in chats:
         chats[cid] = model.start_chat(history=[])
     try:
-        full_msg = SYSTEM + "\nUser: " + msg
-        res = chats[cid].send_message(full_msg)
+        res = chats[cid].send_message(SYSTEM + "\nUser: " + msg)
         return jsonify({"assistant": "JARVIS", "reply": res.text, "conversation_id": cid})
     except Exception as e:
         print("REAL ERROR:", e)
         return jsonify({"error": str(e)}), 500
 
 if __name__ == "__main__":
-    app.run(debug=True, host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", 5000)))
